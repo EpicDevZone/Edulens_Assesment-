@@ -1,0 +1,272 @@
+{
+  "name": "Edulens dynamic note generator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "7c8079a6-1c1b-4908-b845-f18ceec964d7",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -864,
+        -800
+      ],
+      "id": "911ed0f0-f9d6-4f40-b9d2-cd9694acac15",
+      "name": "Webhook",
+      "webhookId": "7c8079a6-1c1b-4908-b845-f18ceec964d7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "de15c6c0-fbc7-4fbd-97d4-b538739c966a",
+              "leftValue": "={{ Number(($json.body.message).length) }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "1a844f0d-dd5f-462a-9adc-f3dfb7fc4582",
+              "leftValue": "={{ Number(($json.body.message).length) }}",
+              "rightValue": 1000,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -624,
+        -800
+      ],
+      "id": "750e066e-30d6-42dd-b93a-22be6ea8ac45",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"error\",\n  \"message\": \"Invalid input: 'message' must be between 5 and 1000 characters.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -416,
+        -528
+      ],
+      "id": "88f14d15-c543-448b-9d64-23d27e66d754",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a structured data extraction agent for student journey notes.\nExtract key information from the student note below into structured key-value pairs.\n\nRules:\n1. Only put facts into 'additional_updates' if they do NOT fit into 'skills', 'projects', 'interests', 'dropped_items', or 'career_goal'.\n2. Use short snake_case names for 'category' inside 'additional_updates' (e.g., 'certification', 'award', 'availability', 'location').\n3. Do not invent facts not present in the note.\n\nStudent Note: \"{{ $json.body.message }}\"",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -384,
+        -816
+      ],
+      "id": "acc2338f-5328-41af-a4ef-2397f4d4e05a",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"skills\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" },\n      \"description\": \"Technical or soft skills mentioned\"\n    },\n    \"projects\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" },\n      \"description\": \"Projects built or worked on\"\n    },\n    \"interests\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" },\n      \"description\": \"Active clubs, topics, or hobbies\"\n    },\n    \"dropped_items\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" },\n      \"description\": \"Clubs, courses, or goals dropped or quit\"\n    },\n    \"career_goal\": {\n      \"type\": [\"string\", \"null\"],\n      \"description\": \"Target role or goal, or null if none mentioned\"\n    },\n    \"additional_updates\": {\n      \"type\": \"array\",\n      \"description\": \"Any other important facts outside the core categories above\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"category\": { \"type\": \"string\" },\n          \"value\": { \"type\": \"string\" }\n        },\n        \"required\": [\"category\", \"value\"]\n      }\n    }\n  },\n  \"required\": [\"skills\", \"projects\", \"interests\", \"dropped_items\", \"career_goal\", \"additional_updates\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -208,
+        -1056
+      ],
+      "id": "49bfd811-ffa6-480e-917a-2a3f86dc44e5",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -352,
+        -1024
+      ],
+      "id": "535b9677-4485-46de-b60b-a20b95adcbbf",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aVyYdLDoBlwBrWZi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01e3f450-6e34-4f8e-8257-782b4059fb87",
+              "name": "uniqueProfile",
+              "value": "={{ {\n  skills: [...new Set($json.output.skills || [])],\n  projects: [...new Set($json.output.projects || [])],\n  interests: [...new Set($json.output.interests || [])],\n  dropped_items: [...new Set($json.output.dropped_items || [])],\n  career_goal: $json.output.career_goal,\n  ...Object.fromEntries(($json.output.additional_updates || []).map(item => [item.category, item.value]))\n} }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -48,
+        -816
+      ],
+      "id": "e0ed8c9e-03c4-43fb-9cd0-e3af3335e12e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  status: \"success\",\n  originalMessage: $('Webhook').item.json.body.message.trim(),\n  extractedData: $json.uniqueProfile\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        176,
+        -816
+      ],
+      "id": "3d0adb08-fa92-4924-b062-f23fb972d4b6",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "content": "## Auto Generate key points \n\n\n1.  Add a webhook with POST request to get data from the user.\n\n2.   Add input guard node for the if and else branching  for filtering the input \n\n3.  Check the condition TRUE or FALSE if FLASE \n     * add a webhook response node with response  status  code 400\n     * if TRUE goes to the Basic LLM chain \n4.  Add a model (gemini) and a output parser (with on in LLM chain field require specific format )\n\n5.  Add another node normalizer and flattner which asks for unique key , no duplication ,if addition put it inside additional \n\n6.  Finally , add a webhook response node with status code 200 and pass the message we get in inside what what execute here . ",
+        "height": 496,
+        "width": 592
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1696,
+        -976
+      ],
+      "id": "5dc1e0e0-7e75-4975-85a7-edcb264b689b",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "9c14d146-530e-4001-9f1f-16893328e062",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7a22b27f9fe3858417bcad3f6fbae362109b7a3f0cd83ec22e263caa57241456"
+  },
+  "nodeGroups": [],
+  "id": "Ok7AOMatkKWdJyVQ",
+  "tags": []
+}
